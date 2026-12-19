@@ -1,6 +1,6 @@
 'use strict';
 /**
- * 系统托盘：桌面模式的显示开关、配置存放位置、「开机自启」与「退出」入口。
+ * 系统托盘：桌面模式的显示开关、配置存放位置、「Автозапуск」与「退出」入口。
  *
  * 托盘是桌面模式唯一不进浏览器的入口——某只宠物改成 web/none 后窗口与右键菜单一起消失，
  * 只有托盘还能把它切回来。菜单是静态的：切换 display 后宿主会重启本进程，新进程按新配置重建。
@@ -50,7 +50,7 @@ function createTray({
 
   // 本地数据目录由宿主按程序根算好后经环境变量传来；没设说明当前形态不提供切换（DSH 内的插件）。
   const localDataDir = process.env.DSH_PET_LOCAL_DATA_DIR || '';
-  // 标记存在即本地配置启用；开关没有第二份状态。
+  // 标记存在即Локальная конфигурация启用；开关没有第二份状态。
   const dataLocationMarker = localDataDir ? path.join(localDataDir, '.enabled') : '';
 
   /**
@@ -198,12 +198,12 @@ function createTray({
       });
     };
     // 宠物勾选是「每只宠物显示在哪」，自启与退出是应用级动作：靠一条分隔线把两类分开，
-    // 免得「开机自启」看起来像某只宠物的属性。
+    // 免得「Автозапуск」看起来像某只宠物的属性。
     const appItems = [
       ...(dataLocationMarker
         ? [
             {
-              label: '本地配置',
+              label: 'Локальная конфигурация',
               type: 'checkbox',
               checked: fs.existsSync(dataLocationMarker),
               click: () => void toggleDataLocation(),
@@ -213,14 +213,14 @@ function createTray({
       ...(canAutostart
         ? [
             {
-              label: '开机自启',
+              label: 'Автозапуск',
               type: 'checkbox',
               checked: isAutostartOn(),
               click: () => void toggleAutostart(),
             },
           ]
         : []),
-      ...(canQuit ? [{ label: '退出', click: quitApp }] : []),
+      ...(canQuit ? [{ label: 'Выход', click: quitApp }] : []),
     ];
     return Menu.buildFromTemplate([
       ...pets.map((pet) => ({
@@ -246,7 +246,7 @@ function createTray({
       const menu = await buildMenu();
       if (menu === null) return;
       tray = new Tray(trayIcon());
-      tray.setToolTip('dsh-pet 桌面宠物');
+      tray.setToolTip('dsh-pet — настольный питомец');
       tray.setContextMenu(menu);
       // Windows 上 setContextMenu 只接管右键，左键默认什么都不做（macOS 相反：左键即弹菜单）
       if (platform.leftClickPopsMenu) tray.on('click', () => tray.popUpContextMenu());

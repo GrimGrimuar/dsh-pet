@@ -13,10 +13,10 @@ try {
   electronApi = require('electron');
 } catch (error) {
   process.stderr.write(
-    '[dsh-pet helper] 启动失败：本进程被以「纯 Node 模式」拉起（ELECTRON_RUN_AS_NODE=' +
+    '[dsh-pet helper] ошибка запуска: процесс запущен в режиме «чистого Node» (ELECTRON_RUN_AS_NODE=' +
       JSON.stringify(process.env.ELECTRON_RUN_AS_NODE ?? null) +
-      '）。该变量必须在 spawn 前删除（见 src/host/helper-process.ts 的 helperSpawnEnv），' +
-      '运行期再删无效，设成空串会让 Electron 直接 abort。原始错误：' +
+      '). Эту переменную нужно удалять до spawn (см. helperSpawnEnv в src/host/helper-process.ts),' +
+      'удалять во время работы бесполезно, пустая строка заставит Electron сделать abort. Исходная ошибка: ' +
       (error instanceof Error ? error.message.split('\n')[0] : String(error)) +
       '\n',
   );
@@ -114,7 +114,7 @@ function exitForDeadHost() {
   hostGone = true;
   // app.exit() 跳过 before-quit：不在这里显式删图标，通知区就会留一个「鼠标划过才消失」的幽灵
   destroyTrayIcon();
-  app.exit(0); // 宿主消失是"环境要求我退"，不是自身崩溃，退出码 0
+  app.exit(0); // 宿主消失是"Среда просит меня выйти"，不是自身崩溃，退出码 0
 }
 
 // ① 管道守卫必须赶在任何一次写之前装上（probePrimaryScale 失败就会往 stderr 写）
@@ -135,10 +135,10 @@ const userDataDecision = resolveUserDataDir({
 });
 if (userDataDecision.fallback) {
   app.setPath('userData', userDataDecision.dir);
-  console.error('[dsh-pet-desktop-helper] userData 不可写，回退到', userDataDecision.dir);
+  console.error('[dsh-pet-desktop-helper] userData недоступен для записи, откат к', userDataDecision.dir);
 } else if (userDataDecision.error) {
   console.error(
-    '[dsh-pet-desktop-helper] userData 回退失败:',
+    '[dsh-pet-desktop-helper] не удалось откатить userData:',
     String(userDataDecision.error.message || userDataDecision.error),
   );
 }
