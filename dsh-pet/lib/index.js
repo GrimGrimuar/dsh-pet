@@ -9905,7 +9905,7 @@ function createChatMemory(deps) {
 		const found = findPetInstance(cfg, petId);
 		if (!found) return false;
 		const system = petSystemPrompt(found, { env: await currentEnvironment() });
-		const result = await generateWhisper(ctx, {
+		let result = await generateWhisper(ctx, {
 			system,
 			preferred: configuredModel(found.conf, "whisperModel"),
 			instruction: SLEEP_TALK_INSTRUCTION
@@ -9913,6 +9913,27 @@ function createChatMemory(deps) {
 		if (!result.ok) {
 			log.warn("[dsh-pet] 梦话生成失败 pet=" + petId + " reason=" + result.reason + (result.message ? " " + result.message : ""));
 			return false;
+		}
+		// Проверка локализации и для сна (梦话): CJK → перевод через DeepSeek, иначе не показываем.
+		if (/[\u3400-\u9fff]/.test(result.text)) {
+			log.warn("[dsh-pet] 梦话 не по-русски (CJK), перевожу: " + result.text);
+			try {
+				const tr = await generateWhisper(ctx, {
+					system: "Ты — переводчик. Переведи текст на русский язык. Верни ТОЛЬКО перевод, без пояснений и без кавычек. Сохрани смысл, тон и краткость.",
+					preferred: configuredModel(found.conf, "whisperModel"),
+					instruction: result.text
+				});
+				if (tr.ok && tr.text && !/[\u3400-\u9fff]/.test(tr.text)) {
+					result = { ...result, text: tr.text };
+					log.info("[dsh-pet] 梦话 переведено: " + tr.text);
+				} else {
+					log.warn("[dsh-pet] 梦话 отброшено: перевод не удался / снова CJK: " + (tr.text ?? tr.reason));
+					return false;
+				}
+			} catch (e) {
+				log.warn("[dsh-pet] 梦话 отброшено: ошибка перевода " + (e instanceof Error ? e.message : String(e)));
+				return false;
+			}
 		}
 		state.writePet(petId, "say", {
 			text: result.text,
