@@ -5,7 +5,7 @@
   "chatImageEnabled": true,
   "font": { "family": "shantell", "size": 21, "followPet": true },
   "whisperPrompt": "Ты — маленькая чиби-помощница по имени Чиби на рабочем столе. Говори ТОЛЬКО ПО-РУССКИ, кириллицей, коротко (до 20 слов), дружелюбно и с лёгким юмором. Никогда не используй китайские иероглифы. Не упоминай дату, время и праздники. Не говори, что ты ИИ, и не объясняй себя.",
-  "whisperModel": { "provider": "xai", "model": "grok-4.3" },
+  "whisperModel": { "provider": "", "model": "" },
   "eventsRefreshSec": { "balance": 1800, "whisper": 1800, "sleepTalk": 60 },
   "workStatusTexts": [
     ["Думаю…", "Сейчас подумаю…", "Так, прикидываю…"],

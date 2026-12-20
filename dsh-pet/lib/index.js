@@ -9848,7 +9848,7 @@ function createChatMemory(deps) {
 			message: "表情包不在池内：" + image
 		};
 		const meme = forced ?? (found.conf.whisperImageEnabled === true ? pickMeme(pool) : void 0);
-		const result = await generateWhisper(ctx, {
+		let result = await generateWhisper(ctx, {
 			system,
 			meme,
 			preferred: configuredModel(found.conf, "whisperModel")
@@ -9857,12 +9857,34 @@ function createChatMemory(deps) {
 			log.warn("[dsh-pet] 碎碎念生成失败 pet=" + petId + " reason=" + result.reason + (result.message ? " " + result.message : ""));
 			return result;
 		}
+		// Проверка локализации любого текстового облачка: если в тексте есть CJK-иероглифы —
+		// переводим на русский через модель диалога (DeepSeek) и показываем уже перевод.
+		if (/[\u3400-\u9fff]/.test(result.text)) {
+			log.warn("[dsh-pet] 碎碎念 не по-русски (CJK), перевожу: " + result.text);
+			try {
+				const tr = await generateWhisper(ctx, {
+					system: "Ты — переводчик. Переведи текст на русский язык. Верни ТОЛЬКО перевод, без пояснений и без кавычек. Сохрани смысл, тон и краткость.",
+					instruction: result.text,
+					preferred: undefined
+				});
+				if (tr.ok && tr.text && !/[\u3400-\u9fff]/.test(tr.text)) {
+					result = { ...result, text: tr.text };
+					log.info("[dsh-pet] 碎碎念 переведено: " + tr.text);
+				} else {
+					log.warn("[dsh-pet] 碎碎念 отброшено: перевод не удался / снова CJK: " + (tr.text ?? tr.reason));
+					return { ok: false, reason: "non-russian", message: "CJK text, translation failed" };
+				}
+			} catch (e) {
+				log.warn("[dsh-pet] 碎碎念 отброшено: ошибка перевода " + (e instanceof Error ? e.message : String(e)));
+				return { ok: false, reason: "non-russian", message: "CJK text, translation error" };
+			}
+		}
 		state.writePet(petId, "say", {
 			text: result.text,
 			...result.image ? { image: result.image } : {},
 			...target ? { voiceTo: target } : {}
 		});
-		log.info(`[dsh-pet] 碎碎念生成成功 pet=${petId}，${result.text.length} 字` + (result.image ? `，配图=${result.image}` : ""));
+		log.info(`[dsh-pet] 碎碎念生成成功 pet=${petId}，${result.text.length} 字` + (result.image ? `，配图=${result.image}` : "") + ` | text=${String(result.text).replace(/\r?\n/g, " ")}` + ` | pref=${JSON.stringify(configuredModel(found.conf, "whisperModel"))}`);
 		return {
 			ok: true,
 			text: result.text,
