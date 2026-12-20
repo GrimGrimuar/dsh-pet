@@ -7577,178 +7577,179 @@ function compactTarget(raw, pathLike) {
 //#endregion
 //#region src/host/tool-detail/copy.ts
 /** 文件名/图片类：每句都带 {target}。 */
+/** 文件名/图片类：每句都带 {target}。 */
 const FILE_COPY = [
-	"翻翻 {target} 看看嘛",
-	"{target} 里面写了啥呢",
-	"我先瞅瞅 {target} 哈"
+	"Загляну-ка в {target}",
+	"Что там внутри {target}?",
+	"Сейчас гляну {target}"
 ];
-/** 写文件。 */
+/** Запись файла. */
 const WRITE_COPY = [
-	"写点东西到 {target}",
-	"{target} 马上写出来",
-	"给 {target} 添点料"
+	"Запишу кое-что в {target}",
+	"{target} — сейчас запишу",
+	"Добавлю в {target} пару строк"
 ];
-/** 改文件。 */
+/** Правка файла. */
 const EDIT_COPY = [
-	"{target} 得改改啦",
-	"我来动动 {target} 哦",
-	"{target} 这里要修一下"
+	"{target} надо поправить",
+	"Сейчас потрогаю {target}",
+	"{target} — тут подправим"
 ];
-/** 找文件。 */
+/** Поиск файлов. */
 const GLOB_COPY = [
-	"{target} 都躲哪儿了呢",
-	"找找 {target} 在不在",
-	"{target} 藏在哪个角落呀"
+	"Где же спрятался {target}?",
+	"Поищу {target}",
+	"В каком углу {target}?"
 ];
-/** 搜内容。 */
+/** Поиск по содержимому. */
 const GREP_COPY = [
-	"{target} 藏哪儿了呢",
-	"搜搜 {target} 在哪",
-	"哪儿有 {target} 呀"
+	"Где же {target}?",
+	"Ищу, где {target}",
+	"Где найти {target}?"
 ];
-/** 给人看文件。 */
+/** Показать файл. */
 const PRESENT_COPY = [
-	"给你看 {target} 哦",
-	"{target} 拿来给你瞧瞧",
-	"喏，{target} 在这儿"
+	"Смотри: {target}",
+	"Вот {target} — глянь",
+	"Вот {target}"
 ];
-/** 学技能。 */
+/** Новый навык. */
 const SKILL_COPY = [
-	"学个新本事 {target}",
-	"{target} 这招得记住",
-	"把 {target} 学起来"
+	"Изучу новый навык: {target}",
+	"Запомню приём «{target}»",
+	"Возьмусь за {target}"
 ];
-/** 委派子任务。 */
+/** Делегировать подзадачу. */
 const SUBAGENT_COPY = [
-	"叫人搭把手：{target}",
-	"让帮手去看看 {target}",
-	"{target} 交给帮手了"
+	"Позову помощника: {target}",
+	"Отправлю помощника к {target}",
+	"{target} — помощнику"
 ];
 const TOOL_COPY = {
 	read: {
 		lines: FILE_COPY,
-		short: "翻翻代码看看"
+		short: "Полистаю код"
 	},
 	read_image: {
 		lines: [
-			"这 {target} 长啥样呀",
-			"让我瞧瞧 {target} 呗",
-			"{target} 是张什么图呢"
+			"Что это за {target}?",
+			"Гляну {target}",
+			"{target} — что за картинка?"
 		],
-		short: "看看这张图是啥"
+		short: "Гляну картинку"
 	},
 	write: {
 		lines: WRITE_COPY,
-		short: "写点东西进去"
+		short: "Запишу кое-что"
 	},
 	edit: {
 		lines: EDIT_COPY,
-		short: "这里得改改"
+		short: "Тут надо поправить"
 	},
 	str_replace_editor: {
 		lines: EDIT_COPY,
-		short: "这里得改改"
+		short: "Тут надо поправить"
 	},
 	glob: {
 		lines: GLOB_COPY,
-		short: "找找东西在哪"
+		short: "Поищу, где лежит"
 	},
 	grep: {
 		lines: GREP_COPY,
-		short: "到处翻翻看"
+		short: "Поищу везде"
 	},
 	present: {
 		lines: PRESENT_COPY,
-		short: "拿个东西给你看"
+		short: "Кое-что покажу"
 	},
 	skill: {
 		lines: SKILL_COPY,
-		short: "学个新本事"
+		short: "Новое умение"
 	},
 	subagent: {
 		lines: SUBAGENT_COPY,
-		short: "叫人来搭把手"
+		short: "Позову помощника"
 	},
 	subagent_fork: {
 		lines: SUBAGENT_COPY,
-		short: "叫人来搭把手"
+		short: "Позову помощника"
 	},
 	workflow: {
 		lines: [
-			"把活排个序，开工咯",
-			"几件事一起安排上",
-			"按顺序一件件来"
+			"Расставлю задачи — и за работу",
+			"Несколько дел — разом",
+			"По очереди, одно за другим"
 		],
-		short: "把活排一排"
+		short: "Расставлю задачи"
 	},
 	web_search: {
 		lines: [
-			"我去查查 {target}",
-			"{target} 得搜搜才知道",
-			"上网问问 {target} 吧"
+			"Поищу {target}",
+			"{target} — надо поискать",
+			"Спрошу в сети про {target}"
 		],
-		short: "上网查查"
+		short: "Поищу в сети"
 	},
 	web_fetch: {
 		lines: [
-			"去 {target} 瞅瞅有啥",
-			"{target} 这页我翻翻",
-			"看看 {target} 上写了啥"
+			"Гляну, что на {target}",
+			"Полистаю {target}",
+			"Что написано на {target}?"
 		],
-		short: "去网上看看"
+		short: "Гляну в сети"
 	}
 };
-const UNKNOWN_TOOL_LINE = "这工具是干嘛的";
+const UNKNOWN_TOOL_LINE = "А этот инструмент для чего?";
 const COMMAND_FALLBACK = [
-	"跑一下 {cmd} 咯",
-	"{cmd} 跑起来了",
-	"让 {cmd} 干点活"
+	"Запущу {cmd}",
+	"{cmd} — запустилось",
+	"Дам поработать: {cmd}"
 ];
-const COMMAND_NAME_TOO_LONG = "跑一个命令咯";
+const COMMAND_NAME_TOO_LONG = "Запущу команду";
 const CD_COPY = [
-	"先把位置挪一挪",
-	"切到那个目录去",
-	"挪个地方继续干活"
+	"Сначала перейду в другое место",
+	"Перейду в ту папку",
+	"Сменю место — и дальше"
 ];
 const LS_COPY = [
-	"看看这儿都有啥",
-	"这层都有什么东西",
-	"翻翻这里有没有"
+	"Гляну, что тут есть",
+	"Что лежит на этом уровне?",
+	"Посмотрю, что здесь"
 ];
 const CAT_COPY = [
-	"把内容亮出来瞧瞧",
-	"看看里头写了什么",
-	"读读这份内容"
+	"Покажу содержимое",
+	"Гляну, что внутри написано",
+	"Прочитаю содержимое"
 ];
 const MKDIR_COPY = [
-	"建个新文件夹",
-	"腾个地方出来",
-	"新开一个目录"
+	"Создам новую папку",
+	"Освобожу место",
+	"Открою новый каталог"
 ];
 const RM_COPY = [
-	"把不要的清掉",
-	"这份就别留了",
-	"清理一下这些"
+	"Уберу ненужное",
+	"Это оставлять не будем",
+	"Приберусь тут"
 ];
 const MV_COPY = [
-	"把东西挪个地儿",
-	"换个位置放",
-	"挪到那边去"
+	"Перенесу вещь",
+	"Положу в другое место",
+	"Перенесу туда"
 ];
 const CP_COPY = [
-	"抄一份留着",
-	"复制一份备用",
-	"再备一份"
+	"Сделаю копию на всякий случай",
+	"Скопирую на запас",
+	"Ещё одну копию"
 ];
 const CURL_COPY = [
-	"去问问接口有没有人",
-	"敲敲门看看通不通",
-	"请求一下那个地址"
+	"Спрошу у API, кто там",
+	"Постучусь — проверю, отвечает ли",
+	"Запрошу тот адрес"
 ];
 const CHECKOUT_COPY = [
-	"换到那个分支瞧瞧",
-	"切个分支看看",
-	"换条路继续走"
+	"Переключусь на ту ветку",
+	"Гляну ветку",
+	"Пойду другой дорогой"
 ];
 const COMMAND_COPY = {
 	cd: CD_COPY,
@@ -7770,88 +7771,89 @@ const COMMAND_COPY = {
 	curl: CURL_COPY,
 	"invoke-webrequest": CURL_COPY,
 	git: [
-		"折腾折腾 git 仓库",
-		"跟 git 打个交道",
-		"git 这边动一动"
+		"Покопаюсь в git-репозитории",
+		"Пообщаюсь с git",
+		"Загляну в git"
 	],
 	"git status": [
-		"看看现在改了些什么",
-		"查查工作区干不干净",
-		"目前是啥状况呢"
+		"Гляну, что изменилось",
+		"Проверю, чист ли рабочий каталог",
+		"Какая сейчас ситуация?"
 	],
 	"git diff": [
-		"瞅瞅这次到底改哪了",
-		"到底动了哪些地方呀",
-		"对比看看都改了啥"
+		"Гляну, что именно изменилось",
+		"Что тут поменялось?",
+		"Сравню изменения"
 	],
 	"git log": [
-		"让我康康你的提交历史",
-		"翻翻最近都提交了啥",
-		"看看这些天干了什么"
+		"Дай-ка гляну историю коммитов",
+		"Посмотрю, что недавно коммитили",
+		"Гляну, что сделано за эти дни"
 	],
 	"git add": [
-		"先把这些攒起来",
-		"好东西先收进去",
-		"把改动的都登记上"
+		"Сначала соберу всё вместе",
+		"Хорошее сначала в индекс",
+		"Зарегистрирую изменения"
 	],
 	"git commit": [
-		"代码得保存好才行",
-		"打个提交，记一笔",
-		"先存一份再说"
+		"Код надо сохранить",
+		"Сделаю коммит, зафиксирую",
+		"Сохраню на всякий случай"
 	],
 	"git push": [
-		"该推上去了吧，我来",
-		"推送一下，交给我",
-		"该让远端知道了"
+		"Пора выкладывать — займусь",
+		"Сделаю push, доверься",
+		"Пора показать удалённому"
 	],
 	"git pull": [
-		"拉一下最新的过来",
-		"把远端的新东西拿回来",
-		"先同步一下再说"
+		"Подтяну самое свежее",
+		"Заберу новое с remote",
+		"Сначала синхронизируюсь"
 	],
 	"git fetch": [
-		"先问问远端有没有新东西",
-		"悄悄看一眼远端",
-		"拉个最新状态下来"
+		"Спрошу у remote, есть ли новое",
+		"Тихонько загляну в remote",
+		"Заберу свежий статус"
 	],
 	"git checkout": CHECKOUT_COPY,
 	"git switch": CHECKOUT_COPY,
 	"git branch": [
-		"看看都有哪些分支",
-		"理理这些分支",
-		"新建个分支备用"
+		"Гляну, какие есть ветки",
+		"Разберусь с ветками",
+		"Создам ветку на запас"
 	],
 	"git merge": [
-		"把两边合到一起",
-		"合并一下，别打架",
-		"这两条线该合了"
+		"Сведу обе стороны вместе",
+		"Смержу, чтобы не ругались",
+		"Эти две линии пора объединить"
 	],
 	"git rebase": [
-		"把历史重新捋一捋",
-		"重新排一下顺序",
-		"理一理提交顺序"
+		"Причешу историю заново",
+		"Переставлю порядок",
+		"Приведу в порядок коммиты"
 	],
 	"git stash": [
-		"先把改动收起来",
-		"这些先搁一边",
-		"暂时藏起来一下"
+		"Сначала уберу изменения",
+		"Это пока отложу в сторону",
+		"Спрячу на время"
 	],
 	"git clone": [
-		"把整个仓库搬回来",
-		"照着一份抄下来",
-		"把这份拿下来瞧瞧"
+		"Перенесу сюда весь репозиторий",
+		"Скопирую всё себе",
+		"Скачаю это и гляну"
 	],
 	"git reset": [
-		"把刚才的退回去",
-		"撤销一下这几步",
-		"回到之前的样子"
+		"Верну назад только что сделанное",
+		"Отменю эти шаги",
+		"Вернусь к прежнему состоянию"
 	],
 	"git tag": [
-		"给这次打个标记",
-		"贴个版本标签",
-		"记个里程碑"
+		"Пометим это",
+		"Повешу тег версии",
+		"Отмечу веху"
 	]
 };
+
 const SILENT_TOOLS = new Set([
 	"todo_write",
 	"ask_user_question",
@@ -9490,6 +9492,7 @@ async function generateWith$1(ctx, once) {
 		...supportsOff ? { reasoningEffort: ReasoningEffortId("off") } : {},
 		signal: deadline
 	};
+	defaultLog("info", "dsh-pet: бормотание — запрос к " + modelLabel(sel));
 	const assembler = new BlockAssembler();
 	try {
 		for await (const chunk of llm.stream(options)) assembler.push(chunk);
@@ -9613,6 +9616,7 @@ async function generateWith(ctx, llm, sel, request) {
 		...supportsOff ? { reasoningEffort: ReasoningEffortId("off") } : {},
 		signal: deadline
 	};
+	defaultLog("info", "dsh-pet: бормотание — запрос к " + modelLabel(sel));
 	const assembler = new BlockAssembler();
 	try {
 		for await (const chunk of llm.stream(options)) assembler.push(chunk);
@@ -9629,6 +9633,7 @@ async function generateWith(ctx, llm, sel, request) {
 		reason: "generate-error",
 		message: noTextReason(assembler.finish)
 	};
+	defaultLog("info", "dsh-pet: бормотание — ответ " + modelLabel(sel) + ": " + text);
 	return request.meme ? {
 		ok: true,
 		text,
@@ -9848,6 +9853,7 @@ function createChatMemory(deps) {
 			message: "表情包不在池内：" + image
 		};
 		const meme = forced ?? (found.conf.whisperImageEnabled === true ? pickMeme(pool) : void 0);
+		log.info("[dsh-pet] whisper: старт pet=" + petId + " kind=" + kind + " preferred=" + JSON.stringify(configuredModel(found.conf, "whisperModel")));
 		let result = await generateWhisper(ctx, {
 			system,
 			meme,
