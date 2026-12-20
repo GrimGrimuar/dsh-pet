@@ -1048,6 +1048,14 @@ const FONT_PRESETS = [
 	{
 		id: "system",
 		stack: "system-ui,sans-serif"
+	},
+	{
+		id: "shantell",
+		stack: "\"DshPetShantell\",\"ShangshouSoftCandy\",\"Yuanti SC\",\"YouYuan\",\"幼圆\",\"Comic Sans MS\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif"
+	},
+	{
+		id: "balsamiq",
+		stack: "\"DshPetBalsamiq\",\"ShangshouSoftCandy\",\"Yuanti SC\",\"YouYuan\",\"幼圆\",\"Comic Sans MS\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif"
 	}
 ];
 const FONT_SIZE_MIN = 4;
@@ -7866,3 +7874,4 @@ exports.windowFitKey = windowFitKey
 exports.windowsHandler = windowsHandler
 return exports;
 })({});
+;(function(){try{if(typeof document==="undefined")return;var st=document.createElement("style");st.textContent='@font-face{font-family:"DshPetShantell";src:url("'+ROUTE_PATH+'/font/ShantellSans.ttf") format("truetype");font-display:swap}@font-face{font-family:"DshPetBalsamiq";src:url("'+ROUTE_PATH+'/font/BalsamiqSans-Bold.ttf") format("truetype");font-display:swap;font-weight:700}';document.head.appendChild(st);}catch(e){}})();

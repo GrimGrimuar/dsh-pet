@@ -85,7 +85,7 @@ dsh plugin --profile desktop add link:C:/dsh/dsh-pet-ru/dsh-pet
 - **115 названий анимаций** («Спокойное ожидание», «Потягивается», «Пишет код», «Ест рис», «Фейерверк»…) и категории («Мелкие движения», «Игры», «Еда», «Времена года», «Текст»).
 - **~325 строк интерфейса Electron-помощника**: тултип баланса, провайдеры («Аккаунт DSH», «DeepSeek (официальный)»), «Задачи», «Заметки», «Диалог», «Погода», трей, подсказки клавиш, даты, дни недели, ошибки.
 - **27 мемов** перерисованы на русский и **2 анимации** («是啊，吃什么» → «Что поесть?», «深度思考碎碎念» → «Глубокие раздумья») переведены покадрово (VP9 640×360, альфа). Имена файлов-ключей не изменены.
-- **Шрифт** облачков — системный (`system`) вместо китайского `candy` (у него разъезжалась кириллица).
+- **Шрифт** облачков — **Shantell Sans** (маркерный, с кириллицей): концепция и творческое направление — [Shantell Martin](https://shantellmartin.art/), дизайн и разработка — [Arrow Type / Stephen Nixon](https://arrowtype.com), кириллица — Anya Danilova; проект — [arrowtype/shantell-sans](https://github.com/arrowtype/shantell-sans), сайт — [shantellsans.com](https://shantellsans.com), лицензия SIL OFL 1.1. Второй вариант — **Balsamiq Sans** (© The Balsamiq Sans Project Authors, Michael Angeles / Balsamiq, [github.com/balsamiq/balsamiqsans](https://github.com/balsamiq/balsamiqsans), SIL OFL 1.1). Тексты лицензий — в `assets/fonts/OFL-ShantellSans.txt` и `OFL-BalsamiqSans.txt`. Выбрать шрифт: `font.family` = `shantell` (по умолчанию в этой сборке) / `balsamiq` / любой из встроенных (`candy`, `yahei`, `youyuan`, `kaiti`, `simsun`, `comic`, `system`) — в настройках dsh-pet или в `main-config.jsonc`.
 
 Осталось китайским осознанно: подпись состояния сна «睡觉» (зависит от статуса «спит/не спит»), иероглиф 区 в меме «Мастер, что значит "сюн"?» (на нём шутка) и имена файлов-ключей.
 
@@ -98,7 +98,7 @@ dsh plugin --profile desktop add link:C:/dsh/dsh-pet-ru/dsh-pet
 2. Или через интерфейс: Настройки → dsh-pet → карточка AI-модели → модель для бормотания.
 3. После правки — перезапустить плагин (выкл/вкл `dsh-pet`) или DSH.
 
-В нашей настройке также: `whisperPrompt` (требование «только по-русски, без иероглифов»), `eventsRefreshSec.whisper: 1800` (раз в 30 минут вместо 5 — чтобы не жечь токены), `font.family: "system"`, `whisperImageEnabled/chatImageEnabled: true`, `display: "desktop"`. Пример — `examples/main-config.ru.jsonc`.
+В нашей настройке также: `whisperPrompt` (требование «только по-русски, без иероглифов»), `eventsRefreshSec.whisper: 1800` (раз в 30 минут вместо 5 — чтобы не жечь токены), `font.family: "shantell"`, `whisperImageEnabled/chatImageEnabled: true`, `display: "desktop"`. Пример — `examples/main-config.ru.jsonc`.
 
 ## Структура проекта и прочее
 

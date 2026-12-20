@@ -40,6 +40,14 @@ const FONT_PRESETS = [
 	{
 		id: "system",
 		stack: "system-ui,sans-serif"
+	},
+	{
+		id: "shantell",
+		stack: "\"DshPetShantell\",\"ShangshouSoftCandy\",\"Yuanti SC\",\"YouYuan\",\"幼圆\",\"Comic Sans MS\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif"
+	},
+	{
+		id: "balsamiq",
+		stack: "\"DshPetBalsamiq\",\"ShangshouSoftCandy\",\"Yuanti SC\",\"YouYuan\",\"幼圆\",\"Comic Sans MS\",\"PingFang SC\",\"Microsoft YaHei\",sans-serif"
 	}
 ];
 const FONT_SIZE_MIN = 4;
