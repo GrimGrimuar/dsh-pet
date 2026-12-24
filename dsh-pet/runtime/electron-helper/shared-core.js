@@ -7601,6 +7601,90 @@ async function playManual(text, onPhase) {
 	}
 }
 
+//#region src/shared/praise-gesture.ts
+/**
+ * «Похвалить Чиби»: распознаёт, что курсор нарисовал круг вокруг центра головы.
+ * Координаты dx/dy — от центра головы в CSS px, size — ширина спрайта (всё нормируется на неё).
+ * Считаем знаковый накопленный угол: один полный оборот в любую сторону даёт ±2π.
+ * Дрожание/туда-обратно взаимно гасится, проход через центр или далёкий уход сбрасывают попытку.
+ */
+const PRAISE_GESTURE_DEFAULTS = {
+	turns: 0.9,
+	minRadius: 0.07,
+	maxRadius: 0.3,
+	maxGapMs: 350,
+	maxDurationMs: 6000,
+	maxStepRad: 2.2,
+	minStraightness: 0.72
+};
+function createPraiseGesture(options = {}) {
+	const turns = options.turns ?? PRAISE_GESTURE_DEFAULTS.turns;
+	const minRadius = options.minRadius ?? PRAISE_GESTURE_DEFAULTS.minRadius;
+	const maxRadius = options.maxRadius ?? PRAISE_GESTURE_DEFAULTS.maxRadius;
+	const maxGapMs = options.maxGapMs ?? PRAISE_GESTURE_DEFAULTS.maxGapMs;
+	const maxDurationMs = options.maxDurationMs ?? PRAISE_GESTURE_DEFAULTS.maxDurationMs;
+	const maxStepRad = options.maxStepRad ?? PRAISE_GESTURE_DEFAULTS.maxStepRad;
+	const minStraightness = options.minStraightness ?? PRAISE_GESTURE_DEFAULTS.minStraightness;
+	let active = false;
+	let lastAngle = 0;
+	let lastTime = 0;
+	let startedAt = 0;
+	let total = 0;
+	let travel = 0;
+	const reset = () => {
+		active = false;
+		total = 0;
+		travel = 0;
+		lastTime = 0;
+		startedAt = 0;
+	};
+	const feed = (dx, dy, now, size) => {
+		const px = Number(dx);
+		const py = Number(dy);
+		const scale = Number(size) > 0 ? Number(size) : 1;
+		const radius = Math.hypot(px, py);
+		if (!Number.isFinite(px) || !Number.isFinite(py) || radius < minRadius * scale || radius > maxRadius * scale) {
+			reset();
+			return false;
+		}
+		const angle = Math.atan2(py, px);
+		if (!active || now - lastTime > maxGapMs || now - startedAt > maxDurationMs) {
+			active = true;
+			lastAngle = angle;
+			lastTime = now;
+			startedAt = now;
+			total = 0;
+			travel = 0;
+			return false;
+		}
+		let delta = angle - lastAngle;
+		if (delta > Math.PI) delta -= Math.PI * 2;
+		else if (delta < -Math.PI) delta += Math.PI * 2;
+		lastAngle = angle;
+		lastTime = now;
+		if (Math.abs(delta) > maxStepRad) {
+			total = 0;
+			travel = 0;
+			startedAt = now;
+			return false;
+		}
+		total += delta;
+		travel += Math.abs(delta);
+		if (Math.abs(total) >= turns * Math.PI * 2) {
+			const straight = Math.abs(total) >= travel * minStraightness;
+			reset();
+			return straight;
+		}
+		return false;
+	};
+	return {
+		feed,
+		reset,
+		isActive: () => active,
+		progress: () => active ? Math.min(1, Math.abs(total) / (turns * Math.PI * 2)) : 0
+	};
+}
+
 //#endregion
 exports.ACCEL_GAIN_MAX = ACCEL_GAIN_MAX
 exports.ACCEL_REF = ACCEL_REF
@@ -7724,6 +7808,7 @@ exports.createHearHold = createHearHold
 exports.createMemeImage = createMemeImage
 exports.createMemeImageFromUrl = createMemeImageFromUrl
 exports.createNotePanel = createNotePanel
+exports.createPraiseGesture = createPraiseGesture
 exports.createTodoPanel = createTodoPanel
 exports.customClickable = customClickable
 exports.customViews = customViews

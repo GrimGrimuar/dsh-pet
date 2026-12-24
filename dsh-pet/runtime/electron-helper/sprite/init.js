@@ -65,6 +65,10 @@ Object.assign(PetSprite.prototype, {
     // 上一次上报给主进程的窗口落位键（见 shared 的 windowFitKey）：落位没变就不必再搬窗口，
     // 否则系统翻转 backing scale 引发的 resize 会与原样重发形成自激回路（issue #403）
     this._lastFitKey = null;
+    // «Похвалить Чиби»: круг курсором вокруг головы (детектор — чистая логика из shared-core).
+    // maxRadius — доля ширины спрайта; окно шире хитбокса, поэтому круг может выходить за его край.
+    this.praiseGesture = S.createPraiseGesture({ maxRadius: 0.3 });
+    this.praiseTurn = 0;
   },
 
   /** 菜单、气泡、提示、余额、碎碎念、工作状态、占用锁与对话弹窗的开关状态。 */
@@ -264,6 +268,7 @@ Object.assign(PetSprite.prototype, {
         // 切走时松手收不到 keyup：不在这里收尾，录音会一直开到 24 秒上限
         this.hearHold.release();
         if (this.dragState.active) this.onPointerUp();
+        this.praiseGesture.reset();
         if (!this.chatOpen && !this.todoOpen && !this.noteOpen) this.setInteractive(false);
       },
       { signal: ac.signal },
@@ -276,6 +281,7 @@ Object.assign(PetSprite.prototype, {
         this.hoverBody = false;
         this.setTip(false);
       }
+      this.praiseGesture.reset();
       if (!this.chatOpen && !this.todoOpen && !this.noteOpen && !this.dragState.active) {
         this.setInteractive(false);
       }

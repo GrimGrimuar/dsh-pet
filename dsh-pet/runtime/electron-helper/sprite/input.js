@@ -7,8 +7,12 @@
  */
 'use strict';
 
+/** «Похвалить Чиби»: пул ответов жеста (по очереди). Имена — ключи анимаций, не подписи. */
+const PRAISE_REACTION_NAMES = ['点击回应-开心跃动', '点击回应-害羞惊讶'];
+
 Object.assign(PetSprite.prototype, {
   onPointerDown(e) {
+    this.praiseGesture.reset();
     // 只认左键：右键进入拖拽判定会与右键菜单打架
     if (e.button !== 0) return;
     // 占用锁：用户点了或拖了这只宠物 = 用户接管，立刻撤掉第三方占用。这是唯一一处「渲染端 → 宿主」
@@ -343,16 +347,19 @@ Object.assign(PetSprite.prototype, {
     // 拖拽态下所有按键已松开：说明 pointerup/pointercancel/lostpointercapture 全丢了，
     // 就地按松手收尾，否则 dragState.active 与 inputBusy 永久为 true（穿透永不恢复）。
     if (this.dragState.active && e.buttons === 0) {
+      this.praiseGesture.reset();
       this.onPointerUp(e);
       return;
     }
     // 拖拽中窗口逐帧跟随光标，指针相对窗口有帧级抖动——强制保持可交互，绝不翻转（翻转会断拖拽）
     if (this.dragState.active) {
+      this.praiseGesture.reset();
       this.setInteractive(true);
       return;
     }
     // 右键菜单/对话弹窗/待办/笔记面板开启：整窗保持可交互，关闭后恢复命中区判定
     if (this.menuOpen || this.chatOpen || this.todoOpen || this.noteOpen) {
+      this.praiseGesture.reset();
       this.syncInputRegions(); // 级联菜单按悬停增减面板，及时更新占用区域
       this.setInteractive(true);
       this.setTip(false); // 菜单/弹窗期间提示让位，不跟浮层抢注意力
@@ -365,6 +372,14 @@ Object.assign(PetSprite.prototype, {
     const wy = Number.isFinite(e.clientY) ? e.clientY : toLocal(e.screenY) - (this.pos.y + VIEW.y - this.winOffset.y);
     const px = wx - this.winOffset.x;
     const py = wy - this.winOffset.y;
+    // «Похвалить Чиби»: водить курсором по кругу вокруг головы (без нажатых кнопок).
+    // Центр головы — середина ширины хитбокса и ~0.386 его высоты (по кадру 640×360: 320,160).
+    // Сон и чужая занятость (frozen) жест не будят и не перебивают; пока идёт ответ, детектор ждёт.
+    if (e.buttons > 0 || this.sleeping || this.frozen || PRAISE_REACTION_NAMES.includes(this.anim)) {
+      this.praiseGesture.reset();
+    } else if (this.praiseGesture.feed(px - (r.x + r.w / 2), py - (r.y + r.h * 0.386), performance.now(), this.size)) {
+      this.playPraiseReaction();
+    }
     const inBody = px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
     // 快捷键与拖拽都只在"光标在身体上"时生效，与提示/穿透同源，避免另一套判定
     this.hoverBody = inBody;
@@ -424,6 +439,34 @@ Object.assign(PetSprite.prototype, {
     if (!this.animations.clicks.length) return;
     this.pendingSquash = true; // 等新点击动画切到前台后 Q 弹（压新首帧，与浏览器一致）
     this.playOnce(S.pick(this.animations.clicks));
+  },
+
+  /**
+   * «Похвалить Чиби»: после круга курсором вокруг головы она отвечает по очереди —
+   * сначала радостным прыжком, в следующий раз смущённым удивлением.
+   * Реакция берётся только из кликов-пула (то есть уважает кастомизацию и отключается,
+   * если этих анимаций нет); обычный клик и его случайный выбор не меняются.
+   */
+  playPraiseReaction() {
+    if (this.sleeping || this.frozen) return false;
+    const clicks = this.animations?.clicks ?? [];
+    const pool = PRAISE_REACTION_NAMES.filter((name) => clicks.includes(name));
+    if (!pool.length) return false;
+    const name = pool[this.praiseTurn % pool.length];
+    this.praiseTurn += 1;
+    this.stopThrow();
+    this.stopMove();
+    this.pendingSquash = true;
+    this.playOnce(name);
+    console.log(
+      '[dsh-pet] ' +
+        new Date().toTimeString().slice(0, 8) +
+        ' pet=' +
+        this.pet.id +
+        ' похвала: круг вокруг головы → ' +
+        name,
+    );
+    return true;
   },
 
   // 右键菜单（统一自绘组件：树与渲染都来自 shared-core 的同一份 menu 模块）

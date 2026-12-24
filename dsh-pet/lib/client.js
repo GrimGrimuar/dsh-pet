@@ -14900,6 +14900,70 @@ function decideRelease(input) {
 
 //#endregion
 //#region src/client/pet/motion/drag.ts
+// «Похвалить Чиби»: распознавание круга курсором вокруг головы (та же логика, что в shared-core для desktop).
+const PRAISE_REACTION_NAMES = ["点击回应-开心跃动", "点击回应-害羞惊讶"];
+function createPraiseGesture(options = {}) {
+	const turns = options.turns ?? 0.9;
+	const minRadius = options.minRadius ?? 0.07;
+	const maxRadius = options.maxRadius ?? 0.3;
+	const maxGapMs = options.maxGapMs ?? 350;
+	const maxDurationMs = options.maxDurationMs ?? 6000;
+	const maxStepRad = options.maxStepRad ?? 2.2;
+	const minStraightness = options.minStraightness ?? 0.72;
+	let active = false;
+	let lastAngle = 0;
+	let lastTime = 0;
+	let startedAt = 0;
+	let total = 0;
+	let travel = 0;
+	const reset = () => {
+		active = false;
+		total = 0;
+		travel = 0;
+		lastTime = 0;
+		startedAt = 0;
+	};
+	const feed = (dx, dy, now, size) => {
+		const px = Number(dx);
+		const py = Number(dy);
+		const scale = Number(size) > 0 ? Number(size) : 1;
+		const radius = Math.hypot(px, py);
+		if (!Number.isFinite(px) || !Number.isFinite(py) || radius < minRadius * scale || radius > maxRadius * scale) {
+			reset();
+			return false;
+		}
+		const angle = Math.atan2(py, px);
+		if (!active || now - lastTime > maxGapMs || now - startedAt > maxDurationMs) {
+			active = true;
+			lastAngle = angle;
+			lastTime = now;
+			startedAt = now;
+			total = 0;
+			travel = 0;
+			return false;
+		}
+		let delta = angle - lastAngle;
+		if (delta > Math.PI) delta -= Math.PI * 2;
+		else if (delta < -Math.PI) delta += Math.PI * 2;
+		lastAngle = angle;
+		lastTime = now;
+		if (Math.abs(delta) > maxStepRad) {
+			total = 0;
+			travel = 0;
+			startedAt = now;
+			return false;
+		}
+		total += delta;
+		travel += Math.abs(delta);
+		if (Math.abs(total) >= turns * Math.PI * 2) {
+			const straight = Math.abs(total) >= travel * minStraightness;
+			reset();
+			return straight;
+		}
+		return false;
+	};
+	return { feed, reset, isActive: () => active, progress: () => active ? Math.min(1, Math.abs(total) / (turns * Math.PI * 2)) : 0 };
+}
 /** 复位的按下状态：避免每个实例各写一份字面量。 */
 const IDLE_PRESS = {
 	active: false,
@@ -14953,6 +15017,9 @@ function createDrag(card) {
 	let lastPressAt = 0;
 	/** 指针轨迹采样，供初速估算。 */
 	let trail = [];
+	/** «Похвалить Чиби»: круг мышкой вокруг головы → по очереди радостный прыжок / смущение. */
+	const praiseGesture = createPraiseGesture({ maxRadius: 0.3 });
+	let praiseTurn = 0;
 	const follow = createDragFollow({ card });
 	let mousePressHit = null;
 	/** 捕获丢失后的松手：坐标来自 mouseup，落点判定与正常松开完全一致。 */
@@ -15033,6 +15100,7 @@ function createDrag(card) {
 	};
 	const onPointerDown = (e) => {
 		const c = card();
+		praiseGesture.reset();
 		if (e.button !== 0) return;
 		if (c.isFrozen()) c.releaseLock();
 		pressScoreFired = noteGrab(c, e.clientX, e.clientY);
@@ -15054,6 +15122,25 @@ function createDrag(card) {
 	const onPointerMove = (e) => {
 		const c = card();
 		if (c.tipOn()) c.placeTip(e.clientX, e.clientY);
+		// «Похвалить Чиби»: круг мышкой вокруг головы (без нажатой кнопки). Центр головы —
+		// середина ширины хитбокса и ~0.386 его высоты. Пока идёт радостный/смущённый ответ,
+		// не копим новый круг, иначе анимация перезапускалась бы каждую секунду.
+		if (!press.active && !c.isFrozen() && c.praiseAnims.length && !c.praiseAnims.includes(c.currentAnim)) {
+			const rect = e.currentTarget.getBoundingClientRect();
+			if (rect.width > 0 && praiseGesture.feed(e.clientX - rect.left - rect.width / 2, e.clientY - rect.top - rect.height * 0.386, performance.now(), c.size)) {
+				const name = c.praiseAnims[praiseTurn % c.praiseAnims.length];
+				praiseTurn += 1;
+				c.stopFlight();
+				c.stopAutonomy();
+				c.setOnce(true);
+				c.markSquash();
+				c.bumpSeq();
+				c.playAnim(name);
+				log$1(c.petId, "-> [PRAISE] " + name);
+			}
+		} else if (press.active || c.isFrozen() || c.praiseAnims.includes(c.currentAnim)) {
+			praiseGesture.reset();
+		}
 		if (!press.active) return;
 		const dx = e.clientX - press.sx;
 		const dy = e.clientY - press.sy;
@@ -15233,6 +15320,7 @@ function createCardDrag(rt) {
 				physics: cfgRef.current.physics,
 				dragAnims: live.current.flow?.sleeping() ?? false ? [] : cfgRef.current.animations.drag,
 				clickAnims: cfgRef.current.animations.clicks,
+				praiseAnims: live.current.flow?.sleeping() ?? false ? [] : cfgRef.current.animations.clicks.filter((n) => PRAISE_REACTION_NAMES.includes(n)),
 				impactAnims: cfgRef.current.animations.impacts ?? [],
 				impactEnabled: cfgRef.current.physics?.impactAnimEnabled !== false && !(live.current.flow?.sleeping() ?? false),
 				idleAnims: live.current.flow?.sleeping() ?? false ? [] : cfgRef.current.animations.idle,
