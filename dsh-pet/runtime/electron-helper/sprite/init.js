@@ -67,7 +67,7 @@ Object.assign(PetSprite.prototype, {
     this._lastFitKey = null;
     // «Похвалить Чиби»: круг курсором вокруг головы (детектор — чистая логика из shared-core).
     // maxRadius — доля ширины спрайта; окно шире хитбокса, поэтому круг может выходить за его край.
-    this.praiseGesture = S.createPraiseGesture({ maxRadius: 0.3 });
+    this.praiseGesture = S.createPraiseGesture({ maxRadius: 0.5 });
     this.praiseTurn = 0;
   },
 

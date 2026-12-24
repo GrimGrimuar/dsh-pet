@@ -33,7 +33,7 @@ function makeSprite(overrides = {}) {
     menuOpen: false, chatOpen: false, todoOpen: false, noteOpen: false,
     sleeping: false, frozen: false, anim: 'idle', hoverBody: false, tipOn: false,
     animations: { clicks: ['点击回应-开心跃动', '点击回应-害羞惊讶', '点击回应-傲娇生气'] },
-    praiseGesture: ctx.PetShared.createPraiseGesture({ maxRadius: 0.3 }),
+    praiseGesture: ctx.PetShared.createPraiseGesture({ maxRadius: 0.5 }),
     praiseTurn: 0,
     stopThrow() {}, stopMove() {}, setInteractive() {}, setTip() {}, renderTip() {},
     playOnce(name) { this.anim = name; played.push(name); },
@@ -72,7 +72,7 @@ describe('Похвалить Чиби — desktop helper', () => {
     const s = makeSprite();
     s.sleeping = true; s.circle(80);
     s.sleeping = false; s.frozen = true; s.circle(80);
-    s.frozen = false; s.circle(20); s.circle(160); s.circle(80, 0.5);
+    s.frozen = false; s.circle(8); s.circle(240); s.circle(80, 0.5);
     assert.deepEqual(s.played, []);
   });
 

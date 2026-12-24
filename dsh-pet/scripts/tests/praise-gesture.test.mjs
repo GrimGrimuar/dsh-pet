@@ -31,7 +31,7 @@ function circlePoints(radius, turns, steps, jitter = 0, seed = 1) {
 }
 
 function run(points, options = {}) {
-  const gesture = createPraiseGesture({ maxRadius: 0.3, ...options });
+  const gesture = createPraiseGesture({ maxRadius: 0.5, ...options });
   let hits = 0;
   let now = 1000;
   for (const [x, y] of points) {
@@ -47,10 +47,15 @@ describe('Похвалить Чиби — детектор круга вокру
     assert.equal(run(circlePoints(80, 1, 48).map(([x, y]) => [x, -y])).hits, 1);
   });
 
-  test('полуоборота мало; 0.95 оборота — уже да', () => {
+  test('меньше 0.8 оборота мало; 0.9 — уже да', () => {
     assert.equal(run(circlePoints(80, 0.5, 48)).hits, 0);
-    assert.equal(run(circlePoints(80, 0.8, 48)).hits, 0);
-    assert.equal(run(circlePoints(80, 0.95, 48)).hits, 1);
+    assert.equal(run(circlePoints(80, 0.7, 48)).hits, 0);
+    assert.equal(run(circlePoints(80, 0.9, 48)).hits, 1);
+  });
+
+  test('узкие и широкие круги вокруг головы тоже считаются', () => {
+    assert.equal(run(circlePoints(16, 1, 48)).hits, 1);
+    assert.equal(run(circlePoints(220, 1, 48)).hits, 1);
   });
 
   test('неровный круг с дрожанием курсора всё равно распознаётся', () => {
@@ -84,16 +89,16 @@ describe('Похвалить Чиби — детектор круга вокру
   });
 
   test('слишком близко к центру и слишком далеко — не круг по голове', () => {
-    assert.equal(run(circlePoints(20, 2, 48)).hits, 0);
-    assert.equal(run(circlePoints(160, 2, 48)).hits, 0);
+    assert.equal(run(circlePoints(8, 2, 48)).hits, 0);
+    assert.equal(run(circlePoints(240, 2, 48)).hits, 0);
   });
 
-  test('пауза дольше 350 мс сбрасывает попытку', () => {
+  test('пауза дольше 500 мс сбрасывает попытку', () => {
     const pts = circlePoints(80, 1, 48);
     const gesture = createPraiseGesture({ maxRadius: 0.3 });
     let hits = 0;
     for (let i = 0; i < pts.length; i++) {
-      const now = 1000 + i * 16 + (i >= 24 ? 500 : 0);
+      const now = 1000 + i * 16 + (i >= 24 ? 600 : 0);
       if (gesture.feed(pts[i][0], pts[i][1], now, SIZE)) hits++;
     }
     assert.equal(hits, 0);
@@ -101,8 +106,8 @@ describe('Похвалить Чиби — детектор круга вокру
 
   test('два оборота подряд — два срабатывания, и reset() сбрасывает прогресс', () => {
     assert.equal(run(circlePoints(80, 2, 48)).hits, 2);
-    const gesture = createPraiseGesture({ maxRadius: 0.3 });
-    const pts = circlePoints(80, 0.8, 48);
+    const gesture = createPraiseGesture({ maxRadius: 0.5 });
+    const pts = circlePoints(80, 0.7, 48);
     let now = 1000;
     for (const [x, y] of pts) gesture.feed(x, y, now += 16, SIZE);
     assert.ok(gesture.progress() > 0);

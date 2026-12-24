@@ -14903,11 +14903,11 @@ function decideRelease(input) {
 // «Похвалить Чиби»: распознавание круга курсором вокруг головы (та же логика, что в shared-core для desktop).
 const PRAISE_REACTION_NAMES = ["点击回应-开心跃动", "点击回应-害羞惊讶"];
 function createPraiseGesture(options = {}) {
-	const turns = options.turns ?? 0.9;
-	const minRadius = options.minRadius ?? 0.07;
-	const maxRadius = options.maxRadius ?? 0.3;
-	const maxGapMs = options.maxGapMs ?? 350;
-	const maxDurationMs = options.maxDurationMs ?? 6000;
+	const turns = options.turns ?? 0.8;
+	const minRadius = options.minRadius ?? 0.025;
+	const maxRadius = options.maxRadius ?? 0.5;
+	const maxGapMs = options.maxGapMs ?? 500;
+	const maxDurationMs = options.maxDurationMs ?? 8000;
 	const maxStepRad = options.maxStepRad ?? 2.2;
 	const minStraightness = options.minStraightness ?? 0.72;
 	let active = false;
@@ -15018,7 +15018,7 @@ function createDrag(card) {
 	/** 指针轨迹采样，供初速估算。 */
 	let trail = [];
 	/** «Похвалить Чиби»: круг мышкой вокруг головы → по очереди радостный прыжок / смущение. */
-	const praiseGesture = createPraiseGesture({ maxRadius: 0.3 });
+	const praiseGesture = createPraiseGesture({ maxRadius: 0.5 });
 	let praiseTurn = 0;
 	const follow = createDragFollow({ card });
 	let mousePressHit = null;

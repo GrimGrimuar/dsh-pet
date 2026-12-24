@@ -7609,11 +7609,11 @@ async function playManual(text, onPhase) {
  * Дрожание/туда-обратно взаимно гасится, проход через центр или далёкий уход сбрасывают попытку.
  */
 const PRAISE_GESTURE_DEFAULTS = {
-	turns: 0.9,
-	minRadius: 0.07,
-	maxRadius: 0.3,
-	maxGapMs: 350,
-	maxDurationMs: 6000,
+	turns: 0.8,
+	minRadius: 0.025,
+	maxRadius: 0.5,
+	maxGapMs: 500,
+	maxDurationMs: 8000,
 	maxStepRad: 2.2,
 	minStraightness: 0.72
 };
