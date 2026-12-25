@@ -8107,8 +8107,23 @@ async function hasRunningWork(ctx, sessionId$1) {
 	const waterfall = ctx.waterfall;
 	if (typeof waterfall !== "function") return false;
 	try {
-		const activity = await waterfall.call(ctx, "workspace/session-activity", { sessionId: sessionId$1 }, () => Promise.resolve([]));
+		const activity = await waterfall.call(ctx, "workspace/session-activity", { sessionId$1 }, () => Promise.resolve([]));
 		return hasBlockingActivity(activity);
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * 这条会话的 Agent 是否仍在回合中（workspace/session-activity 的 turn 族）。
+ * 供非终态静默看门狗到期复核：有 turn = 回合还在跑，看门狗应续期而不是当作陈旧状态清掉。
+ */
+async function hasLiveTurn(ctx, sessionId$1) {
+	const waterfall = ctx.waterfall;
+	if (typeof waterfall !== "function") return false;
+	try {
+		const activity = await waterfall.call(ctx, "workspace/session-activity", { sessionId$1 }, () => Promise.resolve([]));
+		return Array.isArray(activity) && activity.some((item) => item?.kind === "turn");
 	} catch {
 		return false;
 	}
@@ -8116,23 +8131,16 @@ async function hasRunningWork(ctx, sessionId$1) {
 
 //#endregion
 //#region src/host/plugin/completion-settle.ts
+const ACTIVITY_RECHECK_DELAY_MS = 5e3;
 function createCompletionSettle(deps) {
 	const delayMs = deps.delayMs ?? ACTIVITY_GATE_DELAY_MS;
+	const recheckMs = deps.recheckMs ?? ACTIVITY_RECHECK_DELAY_MS;
 	const timers = new Map();
 	const generations = new Map();
+	let nextGeneration = 0;
 	let disposed = false;
-	const invalidate = (sessionId$1) => {
-		generations.set(sessionId$1, (generations.get(sessionId$1) ?? 0) + 1);
-		const timer = timers.get(sessionId$1);
-		if (timer === void 0) return;
-		clearTimeout(timer);
-		timers.delete(sessionId$1);
-	};
-	/** 判定落定后释放该会话的代际键：此时已无定时器、也无在途判定，键留着只是泄漏。 */
-	const release = (sessionId$1, generation) => {
-		if (generations.get(sessionId$1) === generation) generations.delete(sessionId$1);
-	};
-	const forget = (sessionId$1) => {
+	/** 清掉某会话挂起的定时器与当前有效代际：不分配新代际，避免未挂起会话空占 Map 以及 forget 后的 ABA 复用。 */
+	const clearPending = (sessionId$1) => {
 		const timer = timers.get(sessionId$1);
 		if (timer !== void 0) {
 			clearTimeout(timer);
@@ -8140,22 +8148,63 @@ function createCompletionSettle(deps) {
 		}
 		generations.delete(sessionId$1);
 	};
-	const schedule = (sessionId$1, commit) => {
+	const invalidate = (sessionId$1) => {
+		clearPending(sessionId$1);
+	};
+	/** 判定落定后释放该会话的代际键：此时已无定时器、也无在途判定，先释放再回调避免同步重入被误删。 */
+	const release = (sessionId$1, generation) => {
+		if (generations.get(sessionId$1) === generation) generations.delete(sessionId$1);
+	};
+	const forget = (sessionId$1) => {
+		clearPending(sessionId$1);
+	};
+	/** 首次判定仍有后台活时继续周期复查，直到后台活结束（触发静默回收）或被新事件/卸载打断。 */
+	const armRecheck = (sessionId$1, generation, onSettledAfterBusy) => {
+		if (disposed || generations.get(sessionId$1) !== generation) return;
+		const prev = timers.get(sessionId$1);
+		if (prev !== void 0) clearTimeout(prev);
+		const timer = setTimeout(() => {
+			timers.delete(sessionId$1);
+			(async () => {
+				let busy = false;
+				try {
+					busy = await deps.hasRunningWork(sessionId$1);
+				} catch {}
+				if (disposed || generations.get(sessionId$1) !== generation) return;
+				if (busy) {
+					armRecheck(sessionId$1, generation, onSettledAfterBusy);
+					return;
+				}
+				release(sessionId$1, generation);
+				onSettledAfterBusy();
+			})();
+		}, recheckMs);
+		timer.unref?.();
+		timers.set(sessionId$1, timer);
+	};
+	const schedule = (sessionId$1, commit, onSettledAfterBusy) => {
 		if (disposed) return;
-		invalidate(sessionId$1);
-		const generation = generations.get(sessionId$1) ?? 0;
+		clearPending(sessionId$1);
+		// 实例级单调递增代际：即使旧 await 期间经历过 forget + 重新 schedule，代际号也绝不回卷碰撞。
+		const generation = ++nextGeneration;
+		generations.set(sessionId$1, generation);
 		const timer = setTimeout(() => {
 			timers.delete(sessionId$1);
 			(async () => {
 				try {
 					if (await deps.hasRunningWork(sessionId$1)) {
-						release(sessionId$1, generation);
+						if (disposed || generations.get(sessionId$1) !== generation) return;
+						// 有活：不写完成态；若调用方给了后续回收回调，则继续周期复查直到后台活结束。
+						if (onSettledAfterBusy) armRecheck(sessionId$1, generation, onSettledAfterBusy);
+						else release(sessionId$1, generation);
 						return;
 					}
-				} catch {}
+				} catch {
+					/* 判据抛错按放行处理，与通知链路一致 */
+				}
 				if (disposed || generations.get(sessionId$1) !== generation) return;
-				commit();
 				release(sessionId$1, generation);
+				commit();
 			})();
 		}, delayMs);
 		timers.set(sessionId$1, timer);
@@ -8219,7 +8268,7 @@ function toolCallIdOf(event) {
 * 更新一个会话的在途调用表，算出气泡该显示什么。
 *
 * @param ledger - 每会话在途调用表；本函数原地修改。
-* @param sessionId - 会话标识。
+* @param sessionId$1 - 会话标识。
 * @param phase - 本次是调用开始还是结果返回，以及对应的调用标识。
 * @param lastTodo - 表清空后回落到的 todo 文案。
 * @returns 气泡文案与是否仍在工作。
@@ -8253,7 +8302,7 @@ function trackToolPhase(ledger, sessionId$1, phase, lastTodo) {
 * 把一次工具事件落进记账表。
 *
 * @param ledger - 每会话在途调用表；本函数原地修改。
-* @param sessionId - 会话标识。
+* @param sessionId$1 - 会话标识。
 * @param input - 事件类型、调用标识与详情文案。
 * @returns 记账结果；没有可展示详情且不是结果事件时返回 `undefined`（气泡不因它改文案）。
 */
@@ -8269,6 +8318,14 @@ function trackToolEvent(ledger, sessionId$1, input) {
 	}, input.lastTodo);
 	return void 0;
 }
+/**
+ * 非终态工作档位（thinking / working / result）的静默看门狗硬上限（ms）。
+ * 防止丢失 turn/end 或宿主残留僵尸活动记录导致桌宠永久卡在 working。
+ */
+const NON_TERMINAL_KEEP_MS = 5 * 60 * 1000;
+function isWatchdogGuardedState(state) {
+	return state === "thinking" || state === "working" || state === "result";
+}
 function registerSessionWatch(deps) {
 	const { ctx, cancelTerminalCleanup, lastTodoText, lastReplyText, notifyActivityTimers, publishWorkStatus, pushNotifyFrame, scheduleCompletionNotify, scheduleTerminalCleanup, terminalTimers, toolsInFlight, turnFlags, workStatus } = deps;
 	const settle = createCompletionSettle({ hasRunningWork: (sessionId$1) => hasRunningWork(ctx, sessionId$1) });
@@ -8276,16 +8333,47 @@ function registerSessionWatch(deps) {
 	const notifySilentRounds = createScheduleRounds(deps.isAutomationSilent);
 	/** 已有 turn/start、但本轮首条用户消息还没到：拿到消息后才知道该不该写 thinking。 */
 	const awaitingFirstUser = new Set();
+	/** 非终态静默看门狗：每会话一个，收到新事件续期，防止丢 turn/end 等情况导致永久卡在 working。 */
+	const staleTimers = new Map();
+	const cancelStaleCleanup = (sessionId$1) => {
+		const t = staleTimers.get(sessionId$1);
+		if (t === void 0) return;
+		clearTimeout(t);
+		staleTimers.delete(sessionId$1);
+	};
 	/** 会话收尾但不该产生完成态时，清掉条目与按会话缓存：留着会作为陈旧档位一直占着展示。 */
 	const resetSession = (sessionId$1) => {
 		awaitingFirstUser.delete(sessionId$1);
 		turnFlags.delete(sessionId$1);
 		settle.forget(sessionId$1);
+		cancelStaleCleanup(sessionId$1);
 		cancelTerminalCleanup(sessionId$1);
 		lastTodoText.delete(sessionId$1);
 		toolsInFlight.delete(sessionId$1);
 		workStatus.clear(sessionId$1);
 		publishWorkStatus();
+	};
+	/**
+	 * 按会话当前档位刷新非终态看门狗：受守护档位续期，进入 waiting / 终态 / 已清理则撤掉定时器。
+	 * 到期先复核 session-activity 的 turn：长回合若仍在跑则续期，否则清成空闲（issue #475）。
+	 */
+	const refreshStaleCleanup = (sessionId$1) => {
+		cancelStaleCleanup(sessionId$1);
+		if (!isWatchdogGuardedState(workStatus.stateOf(sessionId$1))) return;
+		const t = setTimeout(() => {
+			staleTimers.delete(sessionId$1);
+			if (!isWatchdogGuardedState(workStatus.stateOf(sessionId$1))) return;
+			void hasLiveTurn(ctx, sessionId$1).then((live) => {
+				if (!isWatchdogGuardedState(workStatus.stateOf(sessionId$1))) return;
+				if (live) {
+					refreshStaleCleanup(sessionId$1);
+					return;
+				}
+				resetSession(sessionId$1);
+			});
+		}, NON_TERMINAL_KEEP_MS);
+		t.unref?.();
+		staleTimers.set(sessionId$1, t);
 	};
 	ctx.effect(() => {
 		const dispose = ctx.on("session/event", (session, event) => {
@@ -8296,19 +8384,24 @@ function registerSessionWatch(deps) {
 				if (type === "user/message" || type === "turn/end") resetSession(sessionId$1);
 				return;
 			}
-			settle.invalidate(sessionId$1);
 			const seq = Number(event.seq ?? 0);
 			if (type === "todo/write") {
+				settle.invalidate(sessionId$1);
 				const text = currentTaskFromTodo(event);
 				lastTodoText.set(sessionId$1, text);
-				if ((toolsInFlight.get(sessionId$1)?.size ?? 0) > 0) return;
+				if ((toolsInFlight.get(sessionId$1)?.size ?? 0) > 0) {
+					refreshStaleCleanup(sessionId$1);
+					return;
+				}
 				if (workStatus.has(sessionId$1)) {
 					workStatus.setTask(sessionId$1, text);
 					publishWorkStatus();
+					refreshStaleCleanup(sessionId$1);
 				}
 				return;
 			}
 			if (type === "user/message") {
+				settle.invalidate(sessionId$1);
 				const source = event?.data?.source;
 				if (source?.kind === "goal") {
 					const flags = turnFlags.get(sessionId$1) ?? {
@@ -8319,9 +8412,11 @@ function registerSessionWatch(deps) {
 					turnFlags.set(sessionId$1, flags);
 				}
 				if (awaitingFirstUser.delete(sessionId$1) && workStatus.setState(sessionId$1, "thinking", seq)) publishWorkStatus();
+				refreshStaleCleanup(sessionId$1);
 				return;
 			}
 			if (type === "turn/start") {
+				settle.invalidate(sessionId$1);
 				turnFlags.set(sessionId$1, {
 					goalRound: false,
 					closing: null
@@ -8331,6 +8426,7 @@ function registerSessionWatch(deps) {
 				lastTodoText.delete(sessionId$1);
 				toolsInFlight.delete(sessionId$1);
 				publishWorkStatus();
+				refreshStaleCleanup(sessionId$1);
 				return;
 			}
 			if (type === "tool/call" && String(event?.data?.name ?? "") === GOAL_UPDATE_TOOL) {
@@ -8347,17 +8443,26 @@ function registerSessionWatch(deps) {
 			let next = reduceWorkStatus(event, turnFlags.get(sessionId$1));
 			if (!next) {
 				if (type === "turn/end") resetSession(sessionId$1);
+				else if (type === "assistant/message") {
+					settle.invalidate(sessionId$1);
+					refreshStaleCleanup(sessionId$1);
+				}
 				return;
 			}
+			settle.invalidate(sessionId$1);
 			if (type === "turn/end" && next === "success") {
 				if (!shouldNotifySession(session)) {
 					resetSession(sessionId$1);
 					return;
 				}
+				refreshStaleCleanup(sessionId$1);
 				settle.schedule(sessionId$1, () => {
+					cancelStaleCleanup(sessionId$1);
 					if (!workStatus.setState(sessionId$1, "success", seq)) return;
 					publishWorkStatus();
 					scheduleTerminalCleanup(sessionId$1);
+				}, () => {
+					resetSession(sessionId$1);
 				});
 				return;
 			}
@@ -8372,6 +8477,7 @@ function registerSessionWatch(deps) {
 			const changed = workStatus.setState(sessionId$1, next, seq);
 			if (outcome?.task !== void 0) workStatus.setTask(sessionId$1, outcome.task);
 			publishWorkStatus();
+			refreshStaleCleanup(sessionId$1);
 			if (!changed) return;
 			if (next === "success" || next === "error") scheduleTerminalCleanup(sessionId$1);
 			else cancelTerminalCleanup(sessionId$1);
@@ -8379,6 +8485,8 @@ function registerSessionWatch(deps) {
 		return () => {
 			dispose();
 			settle.dispose();
+			for (const t of staleTimers.values()) clearTimeout(t);
+			staleTimers.clear();
 			for (const t of terminalTimers.values()) clearTimeout(t);
 			terminalTimers.clear();
 		};
