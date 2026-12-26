@@ -311,6 +311,42 @@ PetSprite.prototype.showEnvNow = function showEnvNow(state) {
   }, BUBBLE_DURATION_MS);
 };
 
+/**
+ * Событие-дрон: субагент иногда «присылает» разведчика. Это отдельный прозрачный ролик поверх
+ * обычной сцены Чиби: он не занимает videoA/videoB, поэтому не сбивает idle/работу/сон.
+ * payload: { petId, layer: 'back'|'front', flip: boolean, scale: number }.
+ */
+PetSprite.prototype.showSubagentDrone = function showSubagentDrone(payload) {
+  if (!payload || !this.droneVideos) return;
+  if (payload.petId !== undefined && String(payload.petId) !== String(this.pet.id)) return;
+  if (this.sleeping || this.frozen) return;
+  const side = payload.layer === 'back' ? 'back' : 'front';
+  const video = this.droneVideos[side];
+  if (!video) return;
+  // Новое событие заменяет предыдущее, но трогает только собственные видео-слои.
+  for (const v of Object.values(this.droneVideos)) {
+    if (v === video) continue;
+    v.pause();
+    v.classList.remove('is-on');
+  }
+  if (this.droneVideo && this.droneVideo !== video) this.droneVideo.pause();
+  video.pause();
+  video.currentTime = 0;
+  const fallbackScale = side === 'back' ? 0.82 : 1;
+  const rawScale = Number(payload.scale);
+  const scale = Number.isFinite(rawScale) && rawScale > 0 ? rawScale : fallbackScale;
+  video.style.transform = 'scaleX(' + (payload.flip === true ? -1 : 1) + ') scale(' + scale + ')';
+  video.classList.add('is-on');
+  this.droneVideo = video;
+  console.log(
+    '[dsh-pet] drone event: layer=' + side + ' flip=' + (payload.flip === true) + ' scale=' + scale,
+  );
+  const played = video.play();
+  if (played && typeof played.catch === 'function') {
+    played.catch((err) => console.warn('[dsh-pet] drone play failed:', err));
+  }
+};
+
 // 轮询组装：容器统一拉取与触发，与浏览器端同一套路径。
 
 // 余额不可用 → 文字说明气泡（周期轮询与手动 /balance 共用这一条路径，判定在 shared）：
@@ -393,6 +429,13 @@ function applyWorkStatusLeaf(leaf) {
   workTick++;
   // 睡着不看不听：自动来源的工作状态整条跳过（动画与气泡都不更新），醒来后的下一次状态变化重新对齐
   for (const s of sprites) if (!s.sleeping) s.onWorkTick(snap, workTick);
+}
+
+/** Событие-дрон от субагентов: данные уже содержат слой, зеркало и масштаб. */
+function applyDroneLeaf(leaf) {
+  const event = leaf && leaf.data;
+  if (!event || typeof event !== 'object') return;
+  for (const s of sprites) s.showSubagentDrone(event);
 }
 
 /** 点播动画叶子 → 对应宠物播该动画。
@@ -497,6 +540,7 @@ async function pollStateOnce() {
       if (change.path === 'sections.balance') applyBalanceLeaf(change.leaf);
       else if (change.path === 'sections.env') applyEnvLeaf(change.leaf);
       else if (change.path === 'sections.workStatus') applyWorkStatusLeaf(change.leaf);
+      else if (change.path === 'sections.drone') applyDroneLeaf(change.leaf);
       else if (change.path === 'sections.menu') applyMenuLeaf(change.leaf);
       else if (change.path.startsWith('pets.') && change.path.endsWith('.say')) {
         // 宠物 id 允许含点号：按前缀/后缀切片，绝不 split('.')

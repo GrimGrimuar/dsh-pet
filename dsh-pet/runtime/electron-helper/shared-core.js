@@ -3816,7 +3816,8 @@ const SECTION_LEAF_NAMES = [
 	"notify",
 	"menu",
 	"focusSession",
-	"env"
+	"env",
+	"drone"
 ];
 /** 宠物叶子名的全集；新增宠物叶子时与 {@link PetLeafName} 一起改。 */
 const PET_LEAF_NAMES = [

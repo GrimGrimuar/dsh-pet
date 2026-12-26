@@ -38,9 +38,43 @@
       }
       .pet-stage {
         position: relative;
+        z-index: 1;
         width: var(--pet-size, 462px);
         height: calc(var(--pet-size, 462px) * 9 / 16);
         pointer-events: none;
+      }
+      /* Событие-дрон: те же 640×360 координаты, что у сцены Чиби, но отдельный слой.
+         Задний слой рисуется под сценой, передний — над ней, под пузырём (z-index: 3). */
+      .pet-fx-layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: var(--pet-size, 462px);
+        height: calc(var(--pet-size, 462px) * 9 / 16);
+        pointer-events: none;
+      }
+      .pet-fx-layer.is-back {
+        z-index: 0;
+      }
+      .pet-fx-layer.is-front {
+        z-index: 2;
+      }
+      video.pet-fx-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+        transform-origin: center;
+      }
+      video.pet-fx-video.is-on {
+        opacity: 1;
+      }
+      html.pet-alpha-fix video.pet-fx-video {
+        filter: url(#dsh-pet-alpha-fix);
       }
       video.pet-video {
         position: absolute;

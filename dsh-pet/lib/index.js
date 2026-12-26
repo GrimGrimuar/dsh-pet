@@ -2240,7 +2240,8 @@ var PollStateStore = class {
 			config: emptyLeaf(),
 			menu: emptyLeaf(),
 			focusSession: emptyLeaf(),
-			env: emptyLeaf()
+			env: emptyLeaf(),
+			drone: emptyLeaf()
 		};
 		this.pets = new Map();
 		this.waiters = new Set();
@@ -8286,6 +8287,37 @@ const NON_TERMINAL_KEEP_MS = 5 * 60 * 1000;
 function isWatchdogGuardedState(state) {
 	return state === "thinking" || state === "working" || state === "result";
 }
+/**
+ * Дрон-событие от субагентов. Каждый subagent/catalog — новый субагент; показываем дрон
+ * изредка (20% попыток), не чаще раза в 60 с. Слой, зеркало и масштаб выбирает хост, а
+ * desktop-рендер лишь проигрывает готовый payload из sections.drone.
+ */
+const SUBAGENT_DRONE_CHANCE = 0.2;
+const SUBAGENT_DRONE_COOLDOWN_MS = 60 * 1000;
+const SUBAGENT_DRONE_BACK_SCALE = 0.82;
+function registerSubagentDrone({ ctx, state, petId, log }) {
+	let lastAt = -Infinity;
+	let seq = 0;
+	ctx.effect(() => ctx.on("session/event", (session, event) => {
+		if (event?.type !== "subagent/catalog") return;
+		const now = Date.now();
+		if (now - lastAt < SUBAGENT_DRONE_COOLDOWN_MS) return;
+		if (Math.random() >= SUBAGENT_DRONE_CHANCE) return;
+		lastAt = now;
+		const back = Math.random() < 0.5;
+		const flip = Math.random() < 0.5;
+		const layer = back ? "back" : "front";
+		const scale = back ? SUBAGENT_DRONE_BACK_SCALE : 1;
+		state.writeSection("drone", {
+			id: ++seq,
+			petId,
+			layer,
+			flip,
+			scale
+		});
+		log?.info?.(`[dsh-pet] drone event: layer=${layer} flip=${flip} scale=${scale}`);
+	}), "dsh-pet: subagent drone events");
+}
 function registerSessionWatch(deps) {
 	const { ctx, cancelTerminalCleanup, lastTodoText, lastReplyText, notifyActivityTimers, publishWorkStatus, pushNotifyFrame, scheduleCompletionNotify, scheduleTerminalCleanup, terminalTimers, toolsInFlight, turnFlags, workStatus } = deps;
 	const settle = createCompletionSettle({ hasRunningWork: (sessionId) => hasRunningWork(ctx, sessionId) });
@@ -12233,6 +12265,12 @@ function apply(ctx) {
 		toolsInFlight,
 		turnFlags,
 		workStatus
+	});
+	registerSubagentDrone({
+		ctx,
+		state,
+		petId: effectivePetList()[0]?.id ?? "main",
+		log
 	});
 	registerBalanceCommand({
 		ctx,

@@ -174,6 +174,30 @@ Object.assign(PetSprite.prototype, {
       v.playsInline = true;
       v.autoplay = true;
     }
+    // Дрон-событие от субагентов: отдельный прозрачный слой, не ломающий основной цикл videoA/videoB.
+    // Один и тот же 640×360-ролик кладётся либо перед Чиби, либо за ней (z-index в index.html).
+    this.droneVideos = {};
+    this.droneLayers = {};
+    for (const side of ['back', 'front']) {
+      const layer = document.createElement('div');
+      layer.className = 'pet-fx-layer is-' + side;
+      layer.style.transform = 'translateY(' + this.bottomPad + 'px)';
+      const v = document.createElement('video');
+      v.className = 'pet-fx-video';
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.src = this.assetBase + encodeURIComponent('Dron-work-1.webm');
+      v.addEventListener('ended', () => {
+        if (this.droneVideos[side] !== v) return;
+        v.classList.remove('is-on');
+        this.droneVideo = null;
+      });
+      layer.appendChild(v);
+      this.droneVideos[side] = v;
+      this.droneLayers[side] = layer;
+    }
+    this.droneVideo = null;
     this.hit = document.createElement('div');
     this.hit.className = 'pet-hit';
     this.hit.style.left = (S.HIT_BOX.x0 / 640) * 100 + '%';
@@ -213,7 +237,9 @@ Object.assign(PetSprite.prototype, {
     stage.appendChild(this.hit);
     this.el.appendChild(this.bubble);
     this.el.appendChild(this.tip);
+    this.el.appendChild(this.droneLayers.back);
     this.el.appendChild(stage);
+    this.el.appendChild(this.droneLayers.front);
     rootEl.appendChild(this.el);
     this.position();
   },
